@@ -41,11 +41,77 @@ Base58 :: [].{
 			Err(NotFound) => Ok(digits_to_bytes(chars.map(|c| digit_value(c) ?? 0)))
 		}
 	}
+
+	## The text that roc writes for a 32-byte hash (for example the BLAKE3
+	## digest in the name of a package release asset). It is the base58 text of
+	## the bytes as one big-endian number, with no leading `1`. A leading zero
+	## byte gives no `1`, so the text can have fewer than 44 characters. The
+	## hash of 32 zero bytes gives `"1"`. Source: roc `src/base58/base58.zig`
+	## (`encode`).
+	##
+	## A list that does not have exactly 32 bytes gives
+	## `Err(WrongLength(length))`, where `length` is the count of bytes.
+	encode_hash : List(U8) -> Try(Str, [WrongLength(U64)])
+	encode_hash = |bytes| {
+		length = bytes.len()
+		if length != hash_len {
+			return Err(WrongLength(length))
+		}
+		# encode gives one `1` for each leading zero byte, then the digits of
+		# the number. The first digit of the number is never `1`.
+		chars = encode(bytes).to_utf8()
+		digits = chars.drop_first(count_leading(chars, '1'))
+		Ok(if (digits.is_empty()) "1" else Str.from_utf8_lossy(digits))
+	}
+
+	## The 32 bytes of a hash from the text that roc writes for it (see
+	## `encode_hash`). Only that one text is accepted for each hash. The checks,
+	## in this order:
+	##
+	## | Text | Result |
+	## | --- | --- |
+	## | empty | `Err(Empty)` |
+	## | more than 44 UTF-8 bytes | `Err(TooLong(length))` |
+	## | a byte that is not in the alphabet | `Err(InvalidChar(index))`, the index of the first such byte in the UTF-8 bytes |
+	## | a number of 2^256 or more | `Err(Overflow)` |
+	## | not the text that `encode_hash` gives for the number (a leading `1`) | `Err(NotCanonical)` |
+	##
+	## roc reads each text of at most 44 characters with the same number as the
+	## same hash, but it keys its cache by the text. So one hash has one text.
+	decode_hash : Str -> Try(List(U8), [Empty, TooLong(U64), InvalidChar(U64), Overflow, NotCanonical])
+	decode_hash = |text| {
+		length = text.count_utf8_bytes()
+		if length == 0 {
+			return Err(Empty)
+		}
+		if length > max_hash_text_len {
+			return Err(TooLong(length))
+		}
+		all = decode(text) ? |err|
+			match err {
+				InvalidChar(index) => InvalidChar(index)
+				TooLong(n) => TooLong(n)
+			}
+		number = all.drop_first(count_leading(all, 0))
+		if number.len() > hash_len {
+			return Err(Overflow)
+		}
+		hash = List.repeat(0, hash_len - number.len()).concat(number)
+		if (encode_hash(hash) == Ok(text)) Ok(hash) else Err(NotCanonical)
+	}
 }
 
 # The digit characters, in order of digit value (0 to 57).
 alphabet : List(U8)
 alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".to_utf8()
+
+# The count of bytes of a hash (encode_hash, decode_hash).
+hash_len : U64
+hash_len = 32
+
+# The longest hash text that decode_hash accepts: 58^44 > 2^256 > 58^43.
+max_hash_text_len : U64
+max_hash_text_len = 44
 
 # The longest text, in UTF-8 bytes, that decode accepts.
 max_text_len : U64
