@@ -34,7 +34,7 @@ expect Base58.decode("2l") == Err(InvalidChar(1))
 | Layer | Files | Tool |
 | --- | --- | --- |
 | L0 | `tests/*.roc` | `roc test` |
-| L1 | `fuzz/*.roc` (properties: round trip, leading `1`s, canonical text, decode never crashes) | [roc-fuzz](https://github.com/lukewilliamboswell/roc-fuzz) 0.4.3 |
+| L1 | `fuzz/*.roc` (properties: round trip, leading `1`s, canonical text, decode never crashes) | [roc-fuzz](https://github.com/lukewilliamboswell/roc-fuzz) 0.7.0 |
 
 `scripts/test.sh [ROC [FUZZ_ROC]]` runs `roc check`, `roc fmt --check`, the L0 tests and the L1 targets. Use the nightly in `.roc-version`. CI (`.github/workflows/ci.yml`) runs the same checks on that nightly.
 

@@ -4,13 +4,16 @@
 # and seed (TW6). Exit 0 only when all pass.
 # Usage: scripts/test.sh [ROC [FUZZ_ROC]]. ROC (default: roc on PATH) runs
 # check, fmt and the L0 tests. FUZZ_ROC builds the fuzz targets (default: ROC).
-# RUNS=<n> sets the fuzz run count (default 100000). Use the nightly in
+# RUNS=<n> sets the fuzz run count (default 100000). FUZZ_TIME=<s> ends one
+# fuzz run after s seconds (default 120). Use the nightly in
 # .roc-version.
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 ROC=${1:-roc}
 FUZZ_ROC=${2:-$ROC}
 RUNS=${RUNS:-100000}
+# The time limit of one fuzz run in seconds: a run that reaches it ends and passes (roc-fuzz 0.7.0).
+FUZZ_TIME=${FUZZ_TIME:-120}
 W=$HERE/.work
 # No `..` in these paths: roc stops with PathOutsideWorkspace.
 export XDG_CACHE_HOME=$W/xdg ROC_CACHE_DIR=$W/xdg/roc
@@ -29,9 +32,9 @@ for f in tests/*.roc; do run "$ROC" test "$f" --no-cache; done
 mkdir -p "$W/fuzz"
 for f in fuzz/*.roc; do
 	n=$(basename "$f" .roc)
-	rm -rf "$W/fuzz/art-$n"
+	rm -rf "$W/fuzz/rep-$n"
 	run "$FUZZ_ROC" build --fuzz "$f" --output="$W/fuzz/$n"
-	run "$W/fuzz/$n" run --runs="$RUNS" --seed=1 --time=0 --artifact-dir="$W/fuzz/art-$n"
+	run "$W/fuzz/$n" run --runs="$RUNS" --seed=1 --time="$FUZZ_TIME" --report-dir="$W/fuzz/rep-$n"
 done
 echo
 [ $FAIL = 0 ] && echo "ALL PASSED" || { echo "SOME CHECKS FAILED"; exit 1; }

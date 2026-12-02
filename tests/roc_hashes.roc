@@ -17,7 +17,7 @@ main! = |_args| Ok({})
 # Test helper: the bytes of hex text (lower case, even length).
 hex : Str -> List(U8)
 hex = |text| {
-	nibble = |c| if c >= 'a' c - 'a' + 10 else c - '0'
+	nibble = |c| if (c >= 'a') c - 'a' + 10 else c - '0'
 	text.to_utf8().chunks_of(2).map(|pair| nibble(pair.get(0) ?? '0') * 16 + nibble(pair.get(1) ?? '0'))
 }
 

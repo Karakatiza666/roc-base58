@@ -1,5 +1,5 @@
 app [target] {
-	fuzz: platform "https://github.com/lukewilliamboswell/roc-fuzz/releases/download/0.4.3/41NK5FShyGC9Z8HNpUdUeXMWwLmLNfFxsfmLvdPL4Fxb.tar.zst",
+	fuzz: platform "https://github.com/lukewilliamboswell/roc-fuzz/releases/download/0.7.0/HBigHQhVZWEF2EkLxpYK35u8P6UNsAmPYxpNFTxXK1Br.tar.zst",
 	pkg: "../package/main.roc",
 }
 
@@ -14,6 +14,9 @@ alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".to_utf8(
 # b % 58), or the alphabet when there are no digits. So some inputs are valid,
 # some are not, and about half are longer than the limit of 1024 bytes.
 Input := { len : U64, digits : List(U8), rest : Str }.{
+	parser_for : _
+	encoder_for : _
+
 	generator_for : Fuzz.FuzzEncoding -> Fuzz.Generator(Input)
 	generator_for = |_| { len: Fuzz.u64_in(0, 2100), digits: Fuzz.bytes, rest: Fuzz.str }.Fuzz
 }
@@ -21,7 +24,7 @@ Input := { len : U64, digits : List(U8), rest : Str }.{
 # `len` alphabet characters that repeat the characters of the digits.
 prefix_of : Input -> Str
 prefix_of = |input| {
-	base = if input.digits.is_empty() alphabet else input.digits.map(|b| alphabet.get((b % 58).to_u64()) ?? '1')
+	base = if (input.digits.is_empty()) alphabet else input.digits.map(|b| alphabet.get((b % 58).to_u64()) ?? '1')
 	chars = U64.until(0, input.len).fold([], |acc, i| acc.append(base.get(i % base.len()) ?? '1'))
 	Str.from_utf8(chars) ?? ""
 }
@@ -44,6 +47,7 @@ test = |input| {
 }
 
 target = Fuzz.target_with({
+	examples: [],
 	name: "decode-total",
 	generator: Input.generator_for(Default),
 	test,

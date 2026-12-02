@@ -57,7 +57,7 @@ digit_value = |c| alphabet.find_first_index(|a| a == c).map_ok(|i| i.to_u8_wrap(
 
 # The count of the leading items that are equal to `x`.
 count_leading : List(U8), U8 -> U64
-count_leading = |items, x| items.fold_until(0, |n, item| if item == x Continue(n + 1) else Break(n))
+count_leading = |items, x| items.fold_until(0, |n, item| if (item == x) Continue(n + 1) else Break(n))
 
 # The bytes of base58 digit values. Each leading digit 0 gives one zero byte.
 digits_to_bytes : List(U8) -> List(U8)
