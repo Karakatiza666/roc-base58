@@ -28,7 +28,7 @@ roc reads a hash text as a number, so it also accepts a text with leading `1`s, 
 Add the release to the header of your app, package or platform:
 
 ```roc
-b58: "https://github.com/Karakatiza666/roc-base58/releases/download/0.1.0/BgUuQGqWY94NikfEx4rBkWkgxYhngMim3ZEnD8wpM4NS.tar.zst",
+b58: "https://github.com/Karakatiza666/roc-base58/releases/download/0.2.0/Et5PLHREoFdP2utHnW6UKQUo9F1bfcNZKj6AeP5wTAGP.tar.zst",
 ```
 
 Then:
